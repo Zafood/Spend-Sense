@@ -1,62 +1,60 @@
 # Spend Sense
 
-An expense tracking application focused on setting and achieving budgeting goals.
+Plan savings goals, track income and expenses, and get reminders about budget deadlines.
 
-## Team Members
+## Team members
 
 - Alex Walker
 - Marshall McDougall
 - Teegan Buttigieg
 
-## Technologies
+## Run locally
 
-- Next.js
-- React
-- TypeScript
-- Vitest
-- React Testing Library
-- PostgreSQL + Prisma (optional Stage 1 local-only mode); browser localStorage fallback
+Use Node.js 22 LTS or newer and a PostgreSQL database. From the `frontend` directory, create a private `.env` with the following values:
 
-## Running the Application
+```dotenv
+DATABASE_URL="postgresql://USERNAME:PASSWORD@localhost:5432/spend_sense?schema=public"
+AUTH_SECRET="replace-with-a-long-random-secret"
+AUTH_TRUST_HOST="true"
+```
 
-1. Open a terminal in the frontend directory.
-2. Install the dependencies:
+Replace the example values with your database credentials and a randomly generated secret. Next.js and the Prisma CLI both load `.env`. If you use `.env.local` instead, export `DATABASE_URL` in your shell before running Prisma or the admin script.
 
-   `npm install`
+```bash
+npm ci
+npm run db:generate
+npm run db:deploy
+npm run dev
+```
 
-3. Start the development server: {make sure you are in the frontend folder}
+Open http://localhost:3000 and create an account. Run both database commands when upgrading an existing Spend Sense database. The new migration adds an admin flag and a reminder preference while preserving existing savings goals and transactions.
 
-   `npm run dev`
+## Budgets and reminders
 
-- might be necessary to run these commands instead
+- **Overview** shows total savings, active goals, and reminders that need attention.
+- **Create budget** sets a savings target, starting balance, and target date.
+- **Track budgets** shows progress, remaining amounts, and monthly savings estimates. Choose **Edit budget** to update a goal in place or **Delete** to remove it.
+- **Reminders** lists scheduled and due reminders for unfinished goals. Use the create or edit form to schedule one on the target date or 1–30 days before. A due reminder stays visible in Spend Sense until the goal is complete or the reminder is turned off. Reminders appear when you open the app.
 
-  `fnm env --use-on-cd | Out-String | Invoke-Expression`
-  `fnm use 26`
-  `npm.cmd run dev`
+Budget progress uses the amount saved on the goal. Recording a separate transaction does not change that balance automatically.
 
-4. Open http://localhost:3000 in your browser.
+## Admin access
 
-## Running Tests
+Register a dedicated account through the app, then grant its role from the `frontend` directory using a shell with access to the app database:
 
-To run the automated tests, use: {make sure you are in the frontend folder}
+```bash
+npm run admin -- grant admin@example.com
+npm run admin -- revoke admin@example.com
+```
 
-`npm test`
+The **Admin** page gives administrators read-only access to customer names, emails, budgets, and the 50 most recent transactions for each customer. Access is checked against the current database role for each admin page request. Public registration always creates a regular account.
 
-The tests cover budget validation, calculations, dashboard interactions, and localStorage behaviour.
+## Checks
 
-## Current Functionality
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-- Create budgets and savings goals.
-- Validate budget information.
-- View budget progress and remaining amounts.
-- Calculate required monthly savings.
-- Delete budgets.
-- Save budget information using browser localStorage.
-
-## Future Development
-
-Stage 1 PostgreSQL schema and local-only backend API are implemented. Authentication and secure multi-user data access remain Stage 2. See [STAGE-1-DATABASE.md](STAGE-1-DATABASE.md).
-
-## Stage 1
-
-See [STAGE-1-DATABASE.md](STAGE-1-DATABASE.md) for database setup, migration, and security notes. Run `npm install` to regenerate `package-lock.json` after installing the new dependencies.
+See [account linking setup](frontend/ACCOUNT-LINKING-SETUP.md) for optional Google and GitHub sign-in.

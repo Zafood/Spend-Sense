@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { signedInUser } from "@/app/_components/workspace";
 export default async function Index() {
-  const session = await auth();
-  redirect(session?.user?.id ? "/dashboard" : "/login");
+  redirect(await signedInUser() ? "/dashboard" : "/login");
 }

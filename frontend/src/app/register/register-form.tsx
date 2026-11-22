@@ -24,7 +24,7 @@ export function RegisterForm() {
     } catch { setError("Registration unavailable. Try again later."); }
     finally { setBusy(false); }
   }
-  return <main style={{ maxWidth: 430, margin: "4rem auto", padding: 24 }}>
+  return <main className="panel auth-card">
     <h1>Create your Spend Sense account</h1>
     <form onSubmit={register}>
       <label htmlFor="register-name">Display name (optional)</label><br />

@@ -1,7 +1,8 @@
+import { AuthShell } from "../_components/auth-shell";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { signedInUser } from "@/app/_components/workspace";
 import { LoginForm } from "./login-form";
 export default async function LoginPage() {
-  if ((await auth())?.user?.id) redirect("/dashboard");
-  return <LoginForm />;
+  if (await signedInUser()) redirect("/dashboard");
+  return <AuthShell><LoginForm /></AuthShell>;
 }

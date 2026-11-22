@@ -12,6 +12,7 @@ function serialize(goal: {
   targetAmount: { toString(): string };
   currentAmount: { toString(): string };
   targetDate: Date;
+  reminderDays: number | null;
 }) {
   return {
     id: goal.id,
@@ -19,6 +20,7 @@ function serialize(goal: {
     targetAmount: Number(goal.targetAmount.toString()),
     currentAmount: Number(goal.currentAmount.toString()),
     targetDate: formatDate(goal.targetDate),
+    reminderDays: goal.reminderDays,
   };
 }
 
@@ -40,4 +42,24 @@ export async function createSavingsGoal(userId: string, raw: unknown) {
 export async function deleteSavingsGoal(userId: string, id: string) {
   const result = await prisma.savingsGoal.deleteMany({ where: { id, userId } });
   return result.count > 0;
+}
+
+export const savingsGoalIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getSavingsGoal(userId: string, id: string) {
+  if (!savingsGoalIdPattern.test(id)) return null;
+  const goal = await prisma.savingsGoal.findFirst({ where: { id, userId } });
+  return goal ? serialize(goal) : null;
+}
+
+export async function updateSavingsGoal(userId: string, id: string, raw: unknown) {
+  const existing = await getSavingsGoal(userId, id);
+  if (!existing) return null;
+  const parsed = parseNewSavingsGoal(raw, undefined, existing.targetDate);
+  if ("error" in parsed) return parsed;
+  const [goal] = await prisma.savingsGoal.updateManyAndReturn({
+    where: { id, userId, targetDate: new Date(existing.targetDate) },
+    data: parsed.value,
+  });
+  return goal ? { value: serialize(goal) } as const : null;
 }

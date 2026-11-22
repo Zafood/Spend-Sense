@@ -16,6 +16,7 @@ model User {
   passwordHash  String?       @map("password_hash") @db.Text
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
+  isAdmin       Boolean       @default(false) @map("is_admin")
   accounts      Account[]
   linkIntents   AccountLinkIntent[]
   savingsGoals  SavingsGoal[]
@@ -81,6 +82,7 @@ model SavingsGoal {
   targetAmount  Decimal  @map("target_amount") @db.Decimal(12, 2)
   currentAmount Decimal  @default(0) @map("current_amount") @db.Decimal(12, 2)
   targetDate    DateTime @map("target_date") @db.Date
+  reminderDays  Int?     @map("reminder_days")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

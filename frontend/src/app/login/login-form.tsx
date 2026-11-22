@@ -19,7 +19,7 @@ export function LoginForm() {
     } catch { setError("Sign-in unavailable. Please try again."); }
     finally { setBusy(false); }
   }
-  return <main style={{ maxWidth: 430, margin: "4rem auto", padding: 24 }}>
+  return <main className="panel auth-card">
     <h1>Sign in to Spend Sense</h1>
     <form onSubmit={login}>
       <label htmlFor="login-email">Email</label><br />
@@ -30,8 +30,8 @@ export function LoginForm() {
     </form>
     {error && <p role="alert">{error}</p>}
     <p>Or continue with:</p>
-    <button type="button" onClick={() => signIn("google", { redirectTo: "/dashboard" })}>Google</button>{" "}
-    <button type="button" onClick={() => signIn("github", { redirectTo: "/dashboard" })}>GitHub</button>
+    <div className="actions"><button className="secondary" type="button" onClick={() => signIn("google", { redirectTo: "/dashboard" })}>Google</button>
+    <button className="secondary" type="button" onClick={() => signIn("github", { redirectTo: "/dashboard" })}>GitHub</button></div>
     <p>New here? <Link href="/register">Create an account</Link></p>
   </main>;
 }

@@ -1,49 +1,161 @@
+/* Shared color palette used by pages, forms, and status indicators. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f2f4f7;
+  --foreground: #172640;
+  --navy: #132744;
+  --blue: #28529a;
+  --blue-dark: #173a73;
+  --red: #a62f44;
+  --gold: #f0cc78;
+  --line: #dbe2eb;
+  --muted: #53627a;
+  --white: #fff;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base spacing, typography, and sizing for all pages. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 15px/1.55 "Inter", system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.15rem, 5vw, 3.25rem); }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
+a { color: var(--blue-dark); text-underline-offset: .22em; }
+/* Shared form controls, button variants, and visible keyboard focus. */
+button, input, select, textarea { font: inherit; }
+input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea {
+  min-width: 0; width: 100%; padding: .65rem .85rem; background: var(--white); color: var(--foreground);
+  border: 1px solid #afbcd0; border-radius: .55rem;
 }
-
-html {
-  height: 100%;
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .66rem 1rem;
+  border: 1px solid transparent; border-radius: .55rem; background: var(--blue); color: var(--white);
+  text-decoration: none; font-weight: 650; line-height: 1.3; cursor: pointer;
 }
+button:hover, .button:hover { background: var(--blue-dark); }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #b77b12; outline-offset: 3px; }
+.secondary { background: var(--white); color: var(--blue-dark); border-color: var(--line); }
+.secondary:hover { background: #eaf0fb; }
+.danger { background: #fbebee; color: var(--red); }
+.danger:hover { background: #f8d9e0; }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+/* Signed-in layout with a sticky desktop sidebar and flexible content area. */
+.workspace { min-height: 100vh; display: grid; grid-template-columns: 235px minmax(0, 1fr); }
+.sidebar {
+  position: sticky; top: 0; min-height: 100vh; height: max-content; display: flex; flex-direction: column;
+  gap: 2.4rem; padding: 1.8rem 1.15rem; color: #edf2fc; background: var(--navy);
 }
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.sidebar a { color: inherit; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; color: #fff; font-weight: 750; font-size: 1.35rem; letter-spacing: -.055em; }
+.brand > span:last-child { color: var(--gold); }
+.brand-mark {
+  width: 36px; height: 36px; margin-right: .6rem; display: grid; place-items: center; border-radius: .65rem;
+  color: var(--navy); background: var(--gold);
 }
+.sidebar nav { display: grid; gap: .35rem; }
+.sidebar nav a { display: flex; align-items: center; gap: .65rem; padding: .65rem .7rem; border-radius: .55rem; color: #d5deee; }
+.sidebar nav a:hover, .sidebar nav a[aria-current="page"] { background: #244368; color: #fff; }
+.sidebar nav a[aria-current="page"] svg { color: var(--gold); }
+/* Pin the account details and sign-out button to the bottom of the sidebar. */
+.profile { margin-top: auto; padding-top: 1rem; border-top: 1px solid #ffffff38; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; align-items: center; }
+.profile form { grid-column: 1 / -1; }
+.profile span, .profile strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile div span { color: #cad6e8; font-size: .77rem; }
+.profile .avatar { display: grid; place-items: center; width: 34px; height: 34px; background: #334c71; border-radius: 50%; color: var(--gold); font-weight: 700; }
+.sign-out { background: transparent; color: #e6edf8; border-color: #ffffff40; font-size: .8rem; }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+/* Shared page layout, headings, panels, and error messages. */
+.page { max-width: 1330px; margin: 0 auto; padding: clamp(1.1rem, 4vw, 3.25rem); display: grid; gap: 1.35rem; }
+.page-header, .section-heading, .goal-heading, .progress-caption { display: flex; justify-content: space-between; align-items: center; gap: .85rem; }
+.page-header { flex-wrap: wrap; margin-bottom: .15rem; }
+.page-header p { color: var(--muted); margin-top: .35rem; }
+.panel { padding: 1.25rem; background: var(--white); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 4px 16px #13274408; min-width: 0; }
+.muted, .progress-caption, .goal-money span, .reminder-row p { color: var(--muted); }
+.error-notice { background: #fbecef; color: #8f2035; border: 1px solid #eabac3; border-radius: .6rem; padding: .75rem 1rem; }
+/* Savings overview banner with a decorative graphic behind the content. */
+.overview-hero {
+  isolation: isolate; position: relative; overflow: hidden; min-height: 225px; display: flex; align-items: center;
+  padding: clamp(1.4rem, 5vw, 2.6rem); border-radius: 1.1rem; color: #fff;
+  background: linear-gradient(112deg, #12294e, #23477d 71%, #274f88);
 }
-
-a {
-  color: inherit;
-  text-decoration: none;
+.overview-hero strong { display: block; font-size: clamp(2.15rem, 6vw, 4.5rem); line-height: 1.16; letter-spacing: -.065em; overflow-wrap: anywhere; }
+.overview-hero p { color: #e1e9f9; font-weight: 650; }
+.overview-hero a { display: inline-block; margin-top: .85rem; color: var(--gold); font-weight: 650; }
+.currency { margin-left: .5rem; color: var(--gold); font-size: .72rem; letter-spacing: .12em; }
+.hero-orbit {
+  position: absolute; z-index: -1; width: 215px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  top: 50%; right: 13%; transform: translateY(-50%); border: 1px solid #f0cc7860;
+  box-shadow: 0 0 0 31px #f0cc7815, 0 0 0 64px #f0cc780c, 0 0 0 97px #f0cc7808;
 }
+.hero-orbit span { display: grid; place-items: center; width: 86px; aspect-ratio: 1; border-radius: 50%; color: var(--gold); background: #f0cc7820; font-size: 2.9rem; }
+/* Dashboard summary cards, budget cards, and reminder highlights. */
+.summary-grid, .goal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.stat { display: grid; gap: .4rem; border-top: 3px solid #5277b6; text-decoration: none; }
+.stat > span { color: var(--muted); font-weight: 630; }
+.stat strong { font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: -.04em; overflow-wrap: anywhere; }
+.reminder-stat { border-top-color: #c58e2c; }
+.reminder-stat:hover { background: #fff9eb; }
+.reminder-banner { display: flex; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; border-radius: .6rem; background: #fff0cc; color: #583a08; font-weight: 650; }
+.goals-section { display: grid; gap: 1rem; }
+.goal-card { display: flex; flex-direction: column; gap: .85rem; }
+.goal-heading { align-items: start; flex-wrap: wrap; }
+.pill { width: max-content; max-width: 100%; padding: .18rem .55rem; border-radius: 2rem; background: #e9effa; color: var(--blue-dark); font-size: .76rem; font-weight: 650; }
+.overdue { color: var(--red); background: #fbecef; }
+.goal-money { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .35rem; overflow-wrap: anywhere; }
+.goal-money strong { font-size: 1.6rem; letter-spacing: -.045em; }
+/* Style native progress bars consistently in Chromium, Safari, and Firefox. */
+progress { appearance: none; width: 100%; height: .52rem; border: 0; border-radius: 1rem; overflow: hidden; background: #e5ebf4; color: var(--blue); }
+progress::-webkit-progress-bar { background: #e5ebf4; }
+progress::-webkit-progress-value { background: var(--blue); border-radius: 1rem; }
+progress::-moz-progress-bar { background: var(--blue); border-radius: 1rem; }
+.progress-caption, .goal-plan { font-size: .82rem; }
+.goal-plan { color: #455571; background: #f1f4f9; padding: .45rem .55rem; border-radius: .4rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.goal-card .actions { margin-top: auto; padding-top: .25rem; }
+.empty-state { display: grid; justify-items: center; text-align: center; gap: .65rem; padding: 2rem 1rem; border-style: dashed; }
+.empty-state > span { font-size: 1.9rem; line-height: 1; color: var(--blue); }
+.empty-state p { color: var(--muted); }
+/* Budget forms, reminder rows, and account and admin panels. */
+.budget-form, .data-panel, .provider-panel, .reminder-list { display: grid; gap: 1rem; }
+.budget-form { max-width: 720px; }
+.budget-form fieldset { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0; margin: 0; border: 0; }
+.budget-form label { display: grid; gap: .32rem; align-content: start; font-weight: 650; }
+.budget-form input, .budget-form select { font-weight: 400; }
+.wide { grid-column: 1 / -1; }
+.reminder-row { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.reminder-row > div { flex: 1 1 15rem; }
+/* Let wide tables scroll horizontally inside their panels. */
+.table-scroll { overflow-x: auto; }
+.data-panel table { border-collapse: collapse; width: 100%; text-align: left; }
+.data-panel td, .data-panel th { padding: .65rem .5rem; border-bottom: 1px solid var(--line); }
+.data-panel th { color: var(--muted); }
+.back-link { justify-self: start; }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+/* Shared sign-in and registration layout with a brand banner and centered form. */
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.auth-banner { display: grid; align-content: center; gap: 1.7rem; padding: clamp(2rem, 8vw, 7rem); color: #fff; background: radial-gradient(circle at 15% 85%, #335c99 0%, transparent 45%), var(--navy); }
+.auth-banner h2 { font-size: clamp(2.2rem, 5vw, 4.4rem); max-width: 10ch; }
+.auth-banner h2 span { color: var(--gold); }
+.auth-content { display: grid; align-content: center; padding: clamp(1rem, 5vw, 3.5rem); }
+.auth-card { width: min(100%, 440px); margin: 0 auto; display: grid; gap: 1rem; padding: clamp(1.15rem, 4vw, 2rem); }
+.auth-card h1 { font-size: clamp(1.65rem, 4vw, 2.2rem); }
+.auth-card form { display: grid; gap: .65rem; }
+.auth-card form br { display: none; }
+.auth-card [role="alert"], .page [role="alert"] { color: var(--red); }
+
+/* Reduce the budget grid to two columns on narrower screens. */
+@media (max-width: 1060px) {
+  .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Move navigation above the content and stack the authentication layout. */
+@media (max-width: 760px) {
+  .workspace { display: block; }
+  .sidebar { position: static; min-height: auto; gap: .8rem; padding: .8rem 1rem; }
+  .sidebar nav { display: flex; overflow: auto; }
+  .sidebar nav a { white-space: nowrap; }
+  .profile { display: flex; padding-top: .65rem; }
+  .profile form { margin-left: auto; }
+  .hero-orbit { right: -70px; opacity: .48; }
 }

@@ -1,240 +1,125 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  type Budget,
-  validateBudget,
-  calculateRemaining,
-  calculateProgress,
-  calculateMonthlySavings,
-} from "@/lib/budget";
+import { calculateMonthlySavings, calculateProgress, calculateRemaining, type Budget } from "@/lib/budget";
+import { daysUntil, formatDate, formatMoney, localToday, reminderDue } from "@/lib/budget-display";
 
-function localToday(): string {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-}
+type Mode = "overview" | "track" | "reminders";
 
-export function Home() {
-
-  // Stores the user's budgets and form information.
-  const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [name, setName] = useState("");
-  const [targetAmount, setTargetAmount] = useState("");
-  const [currentAmount, setCurrentAmount] = useState("0");
-  const [targetDate, setTargetDate] = useState("");
+export default function Dashboard({ mode = "overview" }: { mode?: Mode }) {
+  const [budgets, setBudgets] = useState<Budget[] | null>(null);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<Budget["id"] | null>(null);
+  const [today, setToday] = useState("");
 
-  // Tracks today's date for the savings calculator.
-  const [today] = useState(localToday);
-
-  // Loads saved budgets and today's date when the page opens.
   useEffect(() => {
-    async function loadBudgets() {
+    const controller = new AbortController();
+    function updateDate() { setToday(localToday()); }
+    updateDate();
+    const timer = window.setInterval(updateDate, 60_000);
+    async function load() {
       try {
-        const response = await fetch("/api/savings-goals", { cache: "no-store" });
+        const response = await fetch("/api/savings-goals", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error();
-        const saved: unknown = await response.json();
-        if (!Array.isArray(saved)) throw new Error();
-        setBudgets(saved as Budget[]);
+        const goals: unknown = await response.json();
+        if (!Array.isArray(goals)) throw new Error();
+        setBudgets(goals);
       } catch {
-        setError("Could not load saved budgets.");
+        if (!controller.signal.aborted) setError("Could not load budgets. Refresh the page to try again.");
       }
     }
-    void loadBudgets();
+    void load();
+    return () => { controller.abort(); window.clearInterval(timer); };
   }, []);
 
-  // Validates the form and creates a new budget.
-  async function addBudget(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function remove(budget: Budget) {
+    if (!window.confirm(`Delete “${budget.name}”?`)) return;
+    setDeleting(budget.id);
     setError("");
-
-    const target = Number(targetAmount);
-    const current = Number(currentAmount);
-
-    // Checks the form information before creating a budget.
-    const validationError = validateBudget(
-      name,
-      target,
-      current,
-      targetDate,
-      today,
-    );
-
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-
-    let newBudget: Budget = {
-      id: Date.now(), name: name.trim(), targetAmount: target,
-      currentAmount: current, targetDate,
-    };
-
     try {
-      const response = await fetch("/api/savings-goals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newBudget.name, targetAmount: target, currentAmount: current, targetDate }),
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        setError(result?.error ?? "Could not save budget.");
-        return;
-      }
-      newBudget = await response.json();
-    } catch {
-      setError("Could not save budget.");
-      return;
-    }
-
-    setBudgets((previous) => [...previous, newBudget]);
-
-    // Clears the form after successful submission.
-    setName("");
-    setTargetAmount("");
-    setCurrentAmount("0");
-    setTargetDate("");
-  }
-
-  // Deletes a budget after user confirmation.
-  async function deleteBudget(id: number | string) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this budget?",
-    );
-
-    if (!confirmed) return;
-    try {
-      const response = await fetch(`/api/savings-goals/${id}`, { method: "DELETE" });
+      const response = await fetch(`/api/savings-goals/${budget.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
+      setBudgets(previous => previous?.filter(goal => goal.id !== budget.id) ?? null);
     } catch {
-      setError("Could not delete budget.");
-      return;
+      setError("Could not delete budget. Try again.");
+    } finally {
+      setDeleting(null);
     }
-    setBudgets((previous) => previous.filter((budget) => budget.id !== id));
   }
 
-  return (
-    <main>
-      <h1>Spend Sense</h1>
-      <p>Manage your budgets and savings goals.</p>
+  const goals = budgets ?? [];
+  const reminders = goals.filter(goal => goal.reminderDays != null && calculateRemaining(goal) > 0)
+    .sort((a, b) => daysUntil(a.targetDate, b.targetDate) - ((a.reminderDays ?? 0) - (b.reminderDays ?? 0)));
+  const due = today ? reminders.filter(goal => reminderDue(goal, today)) : [];
+  const totals = goals.reduce((sum, goal) => ({
+    saved: sum.saved + goal.currentAmount,
+    remaining: sum.remaining + calculateRemaining(goal),
+    active: sum.active + Number(calculateRemaining(goal) > 0),
+  }), { saved: 0, remaining: 0, active: 0 });
+  const firstGoals = mode === "overview" ? goals.slice(0, 3) : goals;
+  const title = { overview: "Overview", track: "Track budgets", reminders: "Budget reminders" }[mode];
+  const description = {
+    overview: "See how your savings are adding up.",
+    track: "Review your progress and update your savings as you go.",
+    reminders: "Keep upcoming and overdue savings goals in view.",
+  }[mode];
 
-      <hr />
-
-      <h2>Add a Budget</h2>
-
-      {/* Form for creating a new budget. */}
-      <form onSubmit={addBudget}>
-        <div>
-          <label htmlFor="name">Budget / Savings Goal Name</label>
-          <br />
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Example: New Car"
-          />
-        </div>
-
-        <br />
-
-        <div>
-          <label htmlFor="targetAmount">Target Amount ($)</label>
-          <br />
-          <input
-            id="targetAmount"
-            type="number"
-            min="0.01"
-            step="any"
-            value={targetAmount}
-            onChange={(e) => setTargetAmount(e.target.value)}
-          />
-        </div>
-
-        <br />
-
-        <div>
-          <label htmlFor="currentAmount">
-            Amount Already Saved / Spent ($)
-          </label>
-          <br />
-          <input
-            id="currentAmount"
-            type="number"
-            min="0"
-            step="any"
-            value={currentAmount}
-            onChange={(e) => setCurrentAmount(e.target.value)}
-          />
-        </div>
-
-        <br />
-
-        <div>
-          <label htmlFor="targetDate">Target Date</label>
-          <br />
-          <input
-            id="targetDate"
-            type="date"
-            value={targetDate}
-            min={today}
-            onChange={(e) => setTargetDate(e.target.value)}
-          />
-        </div>
-
-        <br />
-
-        <button type="submit">Create Budget</button>
-      </form>
-
-      {/* Displays validation errors when necessary. */}
-      {error && (
-        <p role="alert" style={{ color: "red" }}>
-          {error}
-        </p>
-      )}
-
-      <hr />
-
-      <h2>Your Budgets</h2>
-
-      {/* Displays a message when no budgets exist. */}
-      {budgets.length === 0 ? (
-        <p>No budgets exist yet. Create your first budget above.</p>
-      ) : (
-        budgets.map((budget) => {
-          // Uses the shared functions to calculate budget progress.
-          const remaining = calculateRemaining(budget);
-          const progress = calculateProgress(budget);
-          const monthlySavings = calculateMonthlySavings(budget, today);
-
-          return (
-            <section key={budget.id}>
-              <h3>{budget.name}</h3>
-
-              <p>Target Amount: ${budget.targetAmount.toFixed(2)}</p>
-
-              <p>Amount Saved / Spent: ${budget.currentAmount.toFixed(2)}</p>
-
-              <p>Remaining: ${remaining.toFixed(2)}</p>
-
-              <p>Target Date: {budget.targetDate}</p>
-
-              <p>Progress: {progress.toFixed(1)}%</p>
-
-              <p>Required Monthly Savings: ${monthlySavings.toFixed(2)}</p>
-
-              {/* Allows the user to delete this budget. */}
-              <button type="button" onClick={() => deleteBudget(budget.id)}>
-                Delete Budget
-              </button>
-
-              <hr />
-            </section>
-          );
-        })
-      )}
-    </main>
-  );
+  return <main className="page">
+    <header className="page-header">
+      <div><h1>{title}</h1><p>{description}</p></div>
+      <Link className="button" href="/budgets/new"><span aria-hidden="true">＋</span> New budget</Link>
+    </header>
+    {error && <p className="error-notice" role="alert">{error}</p>}
+    {!budgets && !error && <p className="panel" role="status">Loading budgets…</p>}
+    {budgets && mode === "overview" && <>
+      <section className="overview-hero" aria-label="Savings overview">
+        <div><p>Total saved <span className="currency">CAD</span></p><strong>{formatMoney(totals.saved)}</strong>
+          <Link href="/budgets/track">Track your budgets <span aria-hidden="true">→</span></Link></div>
+        <div className="hero-orbit" aria-hidden="true"><span><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg></span></div>
+      </section>
+      <div className="summary-grid">
+        <div className="panel stat"><span>Active budgets</span><strong>{totals.active}</strong></div>
+        <div className="panel stat"><span>Left to save</span><strong>{formatMoney(totals.remaining)}</strong></div>
+        <Link className="panel stat reminder-stat" href="/reminders"><span>Reminders due <span aria-hidden="true">→</span></span><strong>{due.length}</strong></Link>
+      </div>
+      {due.length > 0 && <Link href="/reminders" className="reminder-banner">
+        {due.length === 1 ? `Reminder due for ${due[0].name}` : `${due.length} budget reminders need your attention`} <span aria-hidden="true">→</span>
+      </Link>}
+    </>}
+    {budgets && mode === "reminders" && <section className="panel reminder-list">
+      <h2>Scheduled reminders</h2>
+      {reminders.length === 0 && <p className="muted">No reminders are scheduled for active budgets. Choose a reminder when creating or editing a budget.</p>}
+      {today && reminders.map(goal => {
+        const isDue = reminderDue(goal, today);
+        const overdue = goal.targetDate < today;
+        const start = new Date(Date.parse(goal.targetDate) - (goal.reminderDays ?? 0) * 86_400_000).toISOString();
+        return <div className="reminder-row" key={goal.id}>
+          <div><h3>{goal.name}</h3><p>Target {formatDate(goal.targetDate)} · {formatMoney(calculateRemaining(goal))} left</p></div>
+          <span className={overdue ? "pill overdue" : "pill"}>{overdue ? "Overdue" : isDue ? "Due now" : `Starts ${formatDate(start)}`}</span>
+          <Link className="button secondary" href={`/budgets/${goal.id}/edit`}>Edit reminder</Link>
+        </div>;
+      })}
+    </section>}
+    {budgets && mode !== "reminders" && <section className="goals-section">
+      <div className="section-heading"><h2>Your budgets</h2>{mode === "overview" && <Link href="/budgets/track">View all <span aria-hidden="true">→</span></Link>}</div>
+      {goals.length === 0 ? <div className="panel empty-state"><span aria-hidden="true">◎</span><h3>Ready to start saving?</h3><p>No budgets exist yet. Set a savings goal to start tracking your progress.</p><Link className="button" href="/budgets/new">Create your first budget</Link></div> :
+        <div className="goal-grid">{firstGoals.map(goal => {
+          const progress = calculateProgress(goal);
+          const remaining = calculateRemaining(goal);
+          const overdue = today && goal.targetDate < today && remaining > 0;
+          return <article className="panel goal-card" key={goal.id}>
+            <div className="goal-heading"><h3>{goal.name}</h3><span className={overdue ? "pill overdue" : "pill"}>{remaining === 0 ? "Reached" : overdue ? "Overdue" : formatDate(goal.targetDate)}</span></div>
+            <p className="goal-money"><strong>{formatMoney(goal.currentAmount)}</strong> <span>of {formatMoney(goal.targetAmount)}</span></p>
+            <progress aria-label={`${goal.name} savings progress`} max={100} value={progress} />
+            <div className="progress-caption"><span>{Math.round(progress)}% saved</span><span>{formatMoney(remaining)} left</span></div>
+            {mode === "track" && today && remaining > 0 && !overdue && <p className="goal-plan">{formatMoney(calculateMonthlySavings(goal, today))} / month to reach target</p>}
+            <div className="actions">
+              <Link className="button secondary" href={`/budgets/${goal.id}/edit`}>Edit budget</Link>
+              {mode === "track" && <button className="danger" disabled={deleting !== null} type="button" onClick={() => remove(goal)}>{deleting === goal.id ? "Deleting…" : "Delete"}</button>}
+            </div>
+          </article>;
+        })}</div>}
+    </section>}
+  </main>;
 }
-export default Home;

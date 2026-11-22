@@ -4,6 +4,7 @@ export type Budget = {
   targetAmount: number;
   currentAmount: number;
   targetDate: string;
+  reminderDays?: number | null;
 };
 
 // Checks whether the budget information is valid.
@@ -13,6 +14,7 @@ export function validateBudget(
   currentAmount: number,
   targetDate: string,
   today: string,
+  existingDate?: string,
 ): string | null {
   if (!name.trim()) {
     return "Please enter a budget name.";
@@ -26,7 +28,7 @@ export function validateBudget(
     return "Current amount cannot be negative or empty.";
   }
 
-  if (!targetDate || targetDate <= today) {
+  if (!targetDate || (targetDate <= today && targetDate !== existingDate)) {
     return "Please select a future target date.";
   }
 

@@ -1,7 +1,8 @@
+import { AuthShell } from "../_components/auth-shell";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { signedInUser } from "@/app/_components/workspace";
 import { RegisterForm } from "./register-form";
 export default async function RegisterPage() {
-  if ((await auth())?.user?.id) redirect("/dashboard");
-  return <RegisterForm />;
+  if (await signedInUser()) redirect("/dashboard");
+  return <AuthShell><RegisterForm /></AuthShell>;
 }
